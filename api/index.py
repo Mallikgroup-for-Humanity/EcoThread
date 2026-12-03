@@ -12,8 +12,10 @@ if ROOT not in sys.path:
 
 import billing
 from ecothread import analyze_source
+from paypal_pro import bp as paypal_bp
 
 app = Flask(__name__)
+app.register_blueprint(paypal_bp)
 
 HTML = """<!doctype html>
 <html lang="en">
