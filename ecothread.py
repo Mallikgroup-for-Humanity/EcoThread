@@ -48,16 +48,18 @@ def analyze_source(source: str):
     """Return a bounded heuristic score and review findings for Python source."""
     tree = ast.parse(source)
     findings = []
+    loop_types = (ast.For, ast.AsyncFor, ast.While)
+    nodes = list(ast.walk(tree))
+    has_nested_loop = {}
 
-    for node in ast.walk(tree):
-        if not isinstance(node, (ast.For, ast.AsyncFor, ast.While)):
-            continue
-        has_nested_loop = any(
-            isinstance(child, (ast.For, ast.AsyncFor, ast.While))
-            for child in ast.walk(node)
-            if child is not node
+    for node in reversed(nodes):
+        has_nested_loop[node] = any(
+            isinstance(child, loop_types) or has_nested_loop[child]
+            for child in ast.iter_child_nodes(node)
         )
-        if has_nested_loop:
+
+    for node in nodes:
+        if isinstance(node, loop_types) and has_nested_loop[node]:
             findings.append(
                 f"Line {node.lineno}: loop contains another loop; review whether repeated work can be reduced."
             )

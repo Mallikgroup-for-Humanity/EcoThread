@@ -2,7 +2,7 @@
 
 EcoThread is a lightweight Python static-analysis tool by Mallik Group for Humanity. It flags selected code patterns for developer review and can calculate an indicative emissions estimate from measurements supplied by the user.
 
-**Status:** The analyzer, CLI, Flask interface, and Cloudflare Worker are available today. The AI assistant, 3D visualization, live local-grid carbon data, user accounts, and paid subscriptions described below are planned and are not implemented in this release.
+**Status:** The analyzer, CLI, Flask interface, and Cloudflare Worker are available today. The AI assistant, 3D visualization, live local-grid carbon data, and account-backed recurring subscriptions are planned. The separate `/app` demo supports one-time PayPal checkout for a browser-local 30-day Pro key.
 
 **Repository:** <https://github.com/Mallikgroup-for-Humanity/EcoThread> · **GitHub Pages:** <https://mallikgroup-for-humanity.github.io/EcoThread/> · **Deployment details:** [DEPLOYMENT.md](DEPLOYMENT.md) · **License:** MIT ([LICENSE](LICENSE))
 
@@ -15,7 +15,7 @@ EcoThread is a lightweight Python static-analysis tool by Mallik Group for Human
 - **Optional CO₂ estimate:** The CLI can estimate savings when before/after runtimes, power, and grid carbon intensity are all supplied.
 - **Android build:** The repository contains a WebView app; GitHub Actions builds APKs for `v*` tags.
 
-The root `index.html` and Android's bundled HTML are separate legacy demos, not the Flask interface. Their old key/payment screens are not an account-backed, payment-processor-verified subscription flow. Do not treat a displayed key or submitted payment reference as processor-confirmed payment.
+The root `index.html` (served at `/app` by Vercel) and Android's bundled HTML are separate demos, not the Flask interface. The `/app` PayPal checkout verifies captured payments server-side and grants a one-time 30-day, browser-local Pro key; it does not upgrade account-backed API plans. Aani/Botim transfers are reviewed manually through WhatsApp and are not processor-confirmed.
 
 ## Requested product direction
 
@@ -45,6 +45,7 @@ The local server listens on port `8000` by default (or the `PORT` environment va
 
 ```bash
 python -m unittest discover -s tests
+node tests/test_optimizer.js
 ```
 
 Analyze a Python file from the repository root:
@@ -65,11 +66,11 @@ python main.py analyze path/to/file.py \
 
 ## Deployments
 
-- **GitHub Pages:** A push to `main` runs the Jekyll workflow and deploys the static root site. This does not run the Python Flask app.
-- **Vercel:** Serves the Flask interface through `api/index.py`.
+- **GitHub Pages:** A push to `main` runs the Jekyll workflow and deploys the static root site. This does not run the Python Flask app or payment API; use the Vercel `/app` route for PayPal checkout.
+- **Vercel:** Serves the Flask interface through `api/index.py`; `/app` hosts the standalone code scanner and PayPal checkout. Configure its server-side payment environment variables as described in [DEPLOYMENT.md](DEPLOYMENT.md).
 - **Cloudflare Workers:** Serves the separate Python JSON API.
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for setup and deployment instructions. The current deployments do not include an LLM integration, live carbon-data provider, account system, or payment processor.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for setup and deployment instructions. Account-backed plans, recurring billing, an LLM integration, and a live carbon-data provider are not implemented.
 
 ## Repository guide
 
