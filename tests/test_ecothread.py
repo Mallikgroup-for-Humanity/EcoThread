@@ -29,6 +29,32 @@ class AnalyzeSourceTests(unittest.TestCase):
         score, _ = analyze_source(source)
         self.assertGreaterEqual(score, 0)
 
+    def test_nested_loop_inside_function_is_reported_for_outer_loop(self):
+        source = (
+            "for item in items:\n"
+            "    def helper():\n"
+            "        while condition:\n"
+            "            pass\n"
+        )
+
+        score, findings = analyze_source(source)
+
+        self.assertEqual(score, 90)
+        self.assertEqual(len(findings), 1)
+        self.assertIn("Line 1", findings[0])
+
+    def test_deep_loop_chain_reports_each_loop_with_descendants(self):
+        depth = 80
+        source = "".join(
+            "    " * level + "while condition:\n"
+            for level in range(depth)
+        )
+        source += "    " * depth + "pass\n"
+
+        _, findings = analyze_source(source)
+
+        self.assertEqual(len(findings), depth - 1)
+
 
 class CarbonEstimateTests(unittest.TestCase):
     def test_static_findings_do_not_claim_carbon_savings(self):
