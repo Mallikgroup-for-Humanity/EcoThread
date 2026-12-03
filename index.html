@@ -288,7 +288,7 @@ print(len(items))</textarea>
       }
 
       // 3. Detect repeated string += inside loops
-      if (/for\s+.+:[ \t]*\n(?:[ \t]+.*\n)*?[ \t]+[a-zA-Z_]\w*[ \t]*\+=/.test(out)) {
+      if (out.split(String.fromCharCode(10)).reduce((s, l) => { const b = l.trimStart(); if (!b) return s; const n = l.length - b.length; if (n <= s.at) s.at = -1; if (s.at < 0) { if (b.startsWith("for ")) if (b.includes(":")) s.at = n; } else if (/^[a-zA-Z_][a-zA-Z0-9_]* *[+]=/.test(b)) s.hit = true; return s; }, { at: -1, hit: false }).hit) {
         findings.push("Detected string concatenation (+=) inside a loop—collect chunks in a list and join once with ''.join(...) for O(n) memory behavior.");
         penalties += 10;
         savedOps += 2500;
