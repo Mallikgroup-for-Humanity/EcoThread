@@ -1,1 +1,7 @@
-{"name":"ecothread-cloudflare","version":"0.1.0","private":true,"dependencies":{"workers-py":"*"},"devDependencies":{"pywrangler":"*"}}
+[project]
+name = "ecothread"
+version = "0.1.0"
+dependencies = ["Flask==3.0.3", "requests==2.32.3"]
+
+[dependency-groups]
+dev = ["workers-py"]

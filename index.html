@@ -166,8 +166,8 @@ print(len(items))</textarea>
       <div id="paymentCard">
         <div class="card">
           <h2>3. 18-Digit Key &amp; 1-Month Pro Unlock</h2>
-          <p class="sub" style="margin-bottom:12px;">Enter your 18-digit Aani or Botim transaction reference code to unlock unlimited optimizations for 30 days.</p>
-          <input type="text" id="refCodeInput" inputmode="numeric" maxlength="18" placeholder="Enter exact 18-digit reference code" oninput="this.value = this.value.replace(/\\D/g, '').slice(0, 18)" />
+          <p class="sub" style="margin-bottom:12px;">Pay with PayPal to get your 18-digit Pro code and receipt automatically. Paid by Aani or Botim? Send your receipt on WhatsApp to get a code.</p>
+          <input type="text" id="refCodeInput" inputmode="numeric" maxlength="18" placeholder="Enter your 18-digit Pro code" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 18)" />
           <div class="row" style="margin-top:10px;">
             <button class="btn-blue" style="width:100%;" onclick="activate18DigitKey()">Activate 1-Month Pro (18 Digits)</button>
           </div>
@@ -176,6 +176,13 @@ print(len(items))</textarea>
 
           <div class="pay-box">
             <div style="font-weight:700; font-size:0.88rem; margin-bottom:8px;">UAE Payment Channels (1-Month Plan)</div>
+            <div style="font-weight:700; margin-bottom:6px;" id="priceLabel"></div>
+            <div id="paypalButtons"></div>
+            <div class="msg" id="payMsg"></div>
+            <div id="receiptBox" style="display:none; margin-bottom:10px;">
+              <pre id="receiptText" style="white-space:pre-wrap; font-size:0.8rem;"></pre>
+              <button class="btn-ghost" onclick="downloadReceipt()">Download Receipt</button>
+            </div>
             <div class="row" style="margin-bottom:8px;">
               <button class="btn-ghost" id="btnQrAani" onclick="switchQr('aani')">Aani QR</button>
               <button class="btn-ghost" id="btnQrBotim" onclick="switchQr('botim')">Botim QR</button>
@@ -194,7 +201,7 @@ print(len(items))</textarea>
               <span><strong>AE900975554769760000001</strong> <button class="btn-ghost" onclick="copyText('AE900975554769760000001')">Copy</button></span>
             </div>
             <div style="margin-top:10px;">
-              <a id="waReceiptLink" href="https://wa.me/971502297451?text=Hello%20Niraj%2C%20I%20submitted%20my%2018-digit%20payment%20reference%20for%20EcoThread%201-Month%20Pro." target="_blank" rel="noopener" style="display:block; text-align:center; background:#22c55e; color:#052e16; font-weight:700; padding:9px 12px; border-radius:10px; text-decoration:none; font-size:0.84rem;">Send Receipt via WhatsApp (+971502297451)</a>
+              <a id="waReceiptLink" href="https://wa.me/971502297451?text=Hello%20Niraj%2C%20I%20am%20sending%20my%20payment%20receipt%20for%20EcoThread%201-Month%20Pro." target="_blank" rel="noopener" style="display:block; text-align:center; background:#22c55e; color:#052e16; font-weight:700; padding:9px 12px; border-radius:10px; text-decoration:none; font-size:0.84rem;">Send Receipt via WhatsApp (+971502297451)</a>
             </div>
           </div>
         </div>
@@ -205,12 +212,10 @@ print(len(items))</textarea>
   </div>
 
   <script>
-    const FIREBASE_BASE = "https://nmdc-ajs-security-default-rtdb.firebaseio.com/mallik_payments";
     const FREE_LIMIT = 5;
     const PLAN_MS = 30 * 24 * 60 * 60 * 1000;
     const KEY_USAGE = "ecothread_free_runs_v1";
-    const KEY_SUB = "ecothread_pro_sub_v1";
-    const KEY_USED_CODES = "ecothread_used_18digit_codes_v1";
+    const KEY_SUB = "ecothread_pro_sub_v2";
 
     function getSub() {
       try {
@@ -245,20 +250,11 @@ print(len(items))</textarea>
     function loadSample(type) {
       const inp = document.getElementById("codeInput");
       if (type === "loop") {
-        inp.value = "# Example inefficient loop
-items = []
-for i in range(10000):
-    items.append(i * 2)
-print(len(items))";
+        inp.value = "# Example inefficient loop\nitems = []\nfor i in range(10000):\n    items.append(i * 2)\nprint(len(items))";
       } else if (type === "concat") {
-        inp.value = "report = ""
-for row in range(500):
-    report += f"Item {row}\n"
-print(report)";
+        inp.value = "report = \"\"\nfor row in range(500):\n    report += f\"Item {row}\\n\"\nprint(report)";
       } else {
-        inp.value = "names = ["A", "B", "C"]
-for idx in range(len(names)):
-    print(idx, names[idx])";
+        inp.value = "names = [\"A\", \"B\", \"C\"]\nfor idx in range(len(names)):\n    print(idx, names[idx])";
       }
     }
 
@@ -274,15 +270,9 @@ for idx in range(len(names)):
       let savedOps = 0;
       let out = src;
 
-      // 1. Detect simple for-loop appending to a list: items = [] 
- for x in iter: 
-   items.append(expr)
-      const appendLoopRegex = /([a-zA-Z_\\w]*)\s*=\s*\[\s*\]\s*
-([ 	]*)for\s+([a-zA-Z_\\w]*)\s+in\s+([^
-:]+):\s*
-([ 	]+)\.append\(([^
-]+)\)/g;
-      out = out.replace(appendLoopRegex, (_, arr, indent, varName, iterExpr, innerIndent, expr) => {
+      // 1. Detect an empty list filled by a one-line for-loop append
+      const appendLoopRegex = /^([ \t]*)([a-zA-Z_]\w*)[ \t]*=[ \t]*\[[ \t]*\][ \t]*\n\1for[ \t]+([a-zA-Z_]\w*)[ \t]+in[ \t]+([^\n]+):[ \t]*\n(\1[ \t]+)\2\.append\((.+)\)[ \t]*$(?!\n\5)/gm;
+      out = out.replace(appendLoopRegex, (_, indent, arr, varName, iterExpr, innerIndent, expr) => {
         findings.push(`Replaced loop .append() on "${arr}" with list comprehension to avoid repeated attribute lookup & per-iteration call overhead.`);
         penalties += 12;
         savedOps += 10000;
@@ -298,10 +288,8 @@ for idx in range(len(names)):
       }
 
       // 3. Detect repeated string += inside loops
-      if (/for\s+.+:\s*
-(?:\s+.+
-)*?\s+[a-zA-Z_]\w*\s*\+=\s*/.test(out)) {
-        findings.push("Detected string concatenation (+=) inside a loop—collect chunks in a list and join once with "".join(...) for O(n) memory behavior.");
+      if (/for\s+.+:[ \t]*\n(?:[ \t]+.*\n)*?[ \t]+[a-zA-Z_]\w*[ \t]*\+=/.test(out)) {
+        findings.push("Detected string concatenation (+=) inside a loop—collect chunks in a list and join once with ''.join(...) for O(n) memory behavior.");
         penalties += 10;
         savedOps += 2500;
       }
@@ -315,12 +303,11 @@ for idx in range(len(names)):
       }
 
       // 5. Measure indentation depth
-      const lines = out.split("
-");
+      const lines = out.split("\n");
       let maxIndent = 0;
       for (const l of lines) {
         if (!l.trim()) continue;
-        const leading = l.match(/^[ 	]*/)[0].replace(/	/g, "    ").length;
+        const leading = l.match(/^[ \t]*/)[0].replace(/\t/g, "    ").length;
         if (leading > maxIndent) maxIndent = leading;
       }
       if (maxIndent >= 12) {
@@ -382,64 +369,73 @@ for idx in range(len(names)):
       refreshBadge();
     }
 
+    async function postJson(url, body) {
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function unlock(code, expiresAt) {
+      localStorage.setItem(KEY_SUB, JSON.stringify({ code, expiresAt }));
+      refreshBadge();
+    }
+
     async function activate18DigitKey() {
       const code = document.getElementById("refCodeInput").value.trim();
       const msg = document.getElementById("subMsg");
-      if (!/^\d{18}$/.test(code)) {
-        msg.style.color = "#fbbf24";
-        msg.textContent = `Enter a valid 18-digit code (${code.length}/18 digits).`;
-        return;
-      }
-
-      const usedLocal = JSON.parse(localStorage.getItem(KEY_USED_CODES) || "[]");
-      if (usedLocal.includes(code)) {
-        msg.style.color = "#f87171";
-        msg.textContent = "This 18-digit code has already been redeemed on this device.";
-        return;
-      }
-
-      msg.style.color = "#38bdf8";
-      msg.textContent = "Verifying against Firebase Realtime Database...";
-
-      const now = Date.now();
-      const expiresAt = now + PLAN_MS;
-      const payload = {
-        app: "EcoThread",
-        referenceCode18: code,
-        activatedAt: new Date(now).toISOString(),
-        expiresAt,
-        durationDays: 30,
-        status: "ACTIVE_1_MONTH"
-      };
-
       try {
-        const checkRes = await fetch(`${FIREBASE_BASE}/${code}.json`);
-        const existing = await checkRes.json();
-        if (existing) {
-          msg.style.color = "#f87171";
-          msg.textContent = "This 18-digit reference code is already registered in Firebase.";
-          return;
-        }
-        await fetch(`${FIREBASE_BASE}/${code}.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+        const data = await postJson("/api/verify", { code });
+        unlock(code, data.expiresAt);
+        msg.style.color = "#34d399";
+        msg.textContent = "Pro unlocked!";
       } catch (err) {
-        console.warn("Firebase check fallback:", err);
+        msg.style.color = "#f87171";
+        msg.textContent = err.message;
       }
+    }
 
-      usedLocal.push(code);
-      localStorage.setItem(KEY_USED_CODES, JSON.stringify(usedLocal));
-      localStorage.setItem(KEY_SUB, JSON.stringify({ code, expiresAt }));
+    let receiptContent = "";
+    function showReceipt(data) {
+      const r = data.receipt;
+      receiptContent = `EcoThread Pro Receipt\nPaid to: Niraj Mallik (Mallik Group)\nAmount: ${r.amount}\nPaid at: ${r.paidAt}\nPayPal order: ${r.orderId}\nTransaction: ${r.transactionId}\nPro code: ${data.code}\nValid until: ${new Date(data.expiresAt).toLocaleString()}`;
+      document.getElementById("receiptText").textContent = receiptContent;
+      document.getElementById("receiptBox").style.display = "block";
+    }
 
-      document.getElementById("waReceiptLink").href =
-        `https://wa.me/971502297451?text=${encodeURIComponent(`Hello Niraj, I activated EcoThread 1-Month Pro.
-18-Digit Ref: ${code}`)}`;
+    function downloadReceipt() {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([receiptContent], { type: "text/plain" }));
+      a.download = "ecothread_receipt.txt";
+      a.click();
+    }
 
-      msg.style.color = "#34d399";
-      msg.textContent = "1-Month Pro unlocked!";
-      refreshBadge();
+    async function setupPayPal() {
+      const msg = document.getElementById("payMsg");
+      try {
+        const res = await fetch("/api/paypal/config");
+        const cfg = await res.json();
+        document.getElementById("priceLabel").textContent = `Pro, 30 days: ${cfg.price} USD`;
+        const sdk = document.createElement("script");
+        sdk.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(cfg.clientId)}&currency=USD`;
+        sdk.onload = () => paypal.Buttons({
+          createOrder: async () => (await postJson("/api/paypal/order")).id,
+          onApprove: async (d) => {
+            try {
+              const data = await postJson("/api/paypal/capture", { orderID: d.orderID });
+              unlock(data.code, data.expiresAt);
+              showReceipt(data);
+              msg.textContent = "Payment confirmed. Save your receipt.";
+            } catch (err) {
+              msg.textContent = `${err.message}. If money left your account, send us order ${d.orderID} on WhatsApp.`;
+            }
+          },
+          onError: () => { msg.textContent = "PayPal error. Please check your PayPal activity before retrying."; }
+        }).render("#paypalButtons");
+        document.head.appendChild(sdk);
+      } catch (err) {
+        msg.textContent = "PayPal checkout is not available right now.";
+      }
     }
 
     function switchQr(kind) {
@@ -481,7 +477,8 @@ for idx in range(len(names)):
     }
 
     refreshBadge();
+    setupPayPal();
   </script>
-<div style="text-align:center;font-size:12px;opacity:0.75;padding:8px;">©Nirajmallik@hub</div>
+<div style="text-align:center;font-size:12px;opacity:0.75;padding:8px;">©2026nirajmallik@hub</div>
 </body>
 </html>
